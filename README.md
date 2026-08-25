@@ -120,3 +120,85 @@ You can use Jinja2 templates directly in any text field within C.A.F.E. For more
 ## ⚖️ License
 
 MIT License. Created by [Federico Zivolo](https://github.com/FezVrasta).
+
+---
+
+## 🐳 Standalone Deployment (Docker)
+
+C.A.F.E. can run as a standalone web app outside of Home Assistant, connecting via a long-lived access token. This is useful for kiosk setups, reverse-proxy deployments, or just running the editor on a dedicated server.
+
+### Quick start
+
+```bash
+# Build the image
+docker build -t cafe-hass .
+
+# Run — auto-connects to HA on startup
+docker run -d \
+  -e HA_URL=http://homeassistant.local:8123 \
+  -e HA_TOKEN=<your-long-lived-token> \
+  -p 8080:80 \
+  cafe-hass
+```
+
+Then open **http://localhost:8080/cafe-hass/** in your browser.
+
+Omit the env vars to start without pre-configuration; the in-app Settings dialog will appear so you can enter the URL and token manually (and that config persists across browser sessions).
+
+### docker-compose
+
+A ready-made compose file is included:
+
+```bash
+export HA_URL=http://homeassistant.local:8123
+export HA_TOKEN=<your-long-lived-token>
+docker compose up -d
+```
+
+Or copy `docker-compose.yml`, edit the `environment` block, and run `docker compose up -d`.
+
+### Generating a long-lived access token
+
+1. Open **Home Assistant → Profile** (your avatar in the bottom-left).
+2. Scroll to **Long-Lived Access Tokens** → **Create Token**.
+3. Give it a name (e.g. `cafe-hass`) and copy the token immediately.
+
+See the [HA authentication docs](https://www.home-assistant.io/docs/authentication/#your-account-profile) for full details.
+
+### CORS — required HA configuration
+
+The browser enforces CORS. Add the app's origin to HA's allowed list in `configuration.yaml`:
+
+```yaml
+http:
+  cors_allowed_origins:
+    - http://localhost:8080          # local Docker
+    - https://cafe.example.com       # your reverse-proxy hostname
+```
+
+Restart Home Assistant after editing `configuration.yaml`.
+
+### TLS / mixed-content note
+
+If you serve C.A.F.E. over **HTTPS** but your Home Assistant runs on **HTTP**, the browser will block the WebSocket connection as mixed content. Use one of:
+
+- Serve both over HTTPS (recommended — put HA behind a reverse proxy with a TLS cert).
+- Serve C.A.F.E. over HTTP on the same network as HA.
+
+### ⚠️ Security: config.json token exposure
+
+The entrypoint script writes `HA_TOKEN` to `/cafe-hass/config.json` and nginx serves it as an unauthenticated static file. **Any client that can reach port 80** — including `curl`, scripts, and bots, which are not subject to CORS — can read the raw HA token:
+
+```bash
+curl http://your-server:8080/cafe-hass/config.json
+```
+
+Mitigation options:
+
+- **Restrict network access** — only expose the container on a trusted local network or VPN, not the public internet.
+- **Use a reverse proxy with authentication** — put nginx, Caddy, or Traefik in front and require HTTP Basic Auth or a session cookie before serving the app.
+- **Remove token after bootstrap** — if your setup supports it, you can delete `config.json` from the running container after the browser has loaded it; users will need the settings dialog if they reload.
+
+### How env-var bootstrap works
+
+At container startup the entrypoint script writes `/cafe-hass/config.json` from `HA_URL` and `HA_TOKEN`. The app fetches this file before mounting and auto-populates `localStorage` — no dialog required. When you open the in-app Settings dialog and save, that change takes effect immediately and persists until the container restarts (at which point the env vars re-apply).

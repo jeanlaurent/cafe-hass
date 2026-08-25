@@ -16,7 +16,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type HassConfig, loadConfig, saveConfig } from '@/lib/hass-config';
 import type { HassEntity, HassService, HomeAssistant } from '@/types/hass';
+
+export type { HassConfig } from '@/lib/hass-config';
 
 /**
  * Area registry entry from Home Assistant
@@ -47,42 +50,6 @@ interface EntityRegistryEntry {
   area_id: string | null;
   name: string | null;
   original_name: string | null;
-}
-
-/**
- * Configuration for connecting to Home Assistant
- */
-export interface HassConfig {
-  url: string;
-  token: string;
-}
-
-const STORAGE_KEY = 'cafe_hass_config';
-
-/**
- * Load config from localStorage
- */
-function loadConfig(): HassConfig {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch {
-    // Ignore parse errors
-  }
-  return { url: '', token: '' };
-}
-
-/**
- * Save config to localStorage
- */
-function saveConfig(config: HassConfig): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-  } catch {
-    // Ignore storage errors
-  }
 }
 
 interface HassContextProps {

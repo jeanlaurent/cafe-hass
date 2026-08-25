@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import App from './App';
 import { HassProvider } from './contexts/HassContext';
 import i18n from './i18n';
+import { bootstrapRuntimeConfig } from './lib/hass-config';
 import { logger } from './lib/logger';
 import type { HomeAssistant } from './types/hass';
 
@@ -40,7 +41,7 @@ function getParentHass(): HomeAssistant | undefined {
 /**
  * Main app renderer - handles both iframe and standalone modes
  */
-function renderApp() {
+async function renderApp() {
   const rootElement = document.getElementById('root');
   if (!rootElement) {
     logger.error('No #root element found');
@@ -82,8 +83,9 @@ function renderApp() {
     // Initial render with current parent hass
     render(getParentHass());
   } else {
-    // Standalone mode - use remote connection
+    // Standalone mode - bootstrap runtime config (from config.json), then use remote connection
     logger.debug('Running in standalone mode');
+    await bootstrapRuntimeConfig();
 
     const root = ReactDOM.createRoot(rootElement);
     root.render(
