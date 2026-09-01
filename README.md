@@ -123,6 +123,76 @@ MIT License. Created by [Federico Zivolo](https://github.com/FezVrasta).
 
 ---
 
+## 💻 Running Locally (without Docker)
+
+For local development or ad-hoc testing you can run C.A.F.E. directly on your machine.
+
+### Prerequisites
+
+- **Node.js 20 LTS** or newer
+- **Yarn 4** — enabled automatically via [Corepack](https://nodejs.org/api/corepack.html):
+
+  ```bash
+  corepack enable
+  ```
+
+### Install & start
+
+```bash
+# Clone the repository
+git clone https://github.com/jeanlaurent/cafe-hass.git
+cd cafe-hass
+
+# Install all workspace dependencies
+yarn install
+
+# Start the Vite dev server (hot-reload)
+yarn dev
+```
+
+The app is available at **http://localhost:5174/cafe-hass/**.
+
+### Connect to Home Assistant
+
+On first load the Settings dialog appears automatically. Enter your Home Assistant URL and a [long-lived access token](#generating-a-long-lived-access-token), click **Save**, and the app connects.
+
+To skip the dialog and auto-connect on every reload, create a local `config.json` that the app bootstraps at startup:
+
+```bash
+# This file is already covered by .gitignore — never commit it
+mkdir -p packages/frontend/public/cafe-hass
+cat > packages/frontend/public/cafe-hass/config.json << 'EOF'
+{
+  "haUrl": "http://homeassistant.local:8123",
+  "haToken": "<your-long-lived-token>"
+}
+EOF
+```
+
+The app fetches this file at startup and writes the credentials into `localStorage` automatically.
+
+### CORS — required HA configuration
+
+The browser blocks cross-origin connections. Add your dev origin to `configuration.yaml` and restart Home Assistant:
+
+```yaml
+http:
+  cors_allowed_origins:
+    - http://localhost:5174   # Vite dev server
+```
+
+### Build a production bundle (local serve)
+
+```bash
+yarn build   # compiles all packages; frontend lands in packages/frontend/dist/
+
+# Serve with any static file server, e.g.:
+npx serve packages/frontend/dist -p 8080
+# → open http://localhost:8080/cafe-hass/
+```
+
+---
+
 ## 🐳 Standalone Deployment (Docker)
 
 C.A.F.E. can run as a standalone web app outside of Home Assistant, connecting via a long-lived access token. This is useful for kiosk setups, reverse-proxy deployments, or just running the editor on a dedicated server.
