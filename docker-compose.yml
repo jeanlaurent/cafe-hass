@@ -1,0 +1,12 @@
+services:
+  cafe:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      # Set these to auto-connect without the settings dialog:
+      #   HA_URL=http://homeassistant.local:8123
+      #   HA_TOKEN=<long-lived access token>
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+    restart: unless-stopped

@@ -1,0 +1,25 @@
+# Build context exclusions for the cafe-hass Docker image.
+# Keeps the context small and prevents local artifacts from polluting the build.
+
+# Installed dependencies (Docker installs them from scratch)
+node_modules/
+.yarn/cache/
+
+# Built artifacts (Docker rebuilds them)
+dist/
+packages/*/dist/
+custom_components/cafe/www/
+
+# Version control
+.git/
+.gitignore
+
+# Local development artefacts
+*.log
+.env
+.env.*
+
+# IDE / OS noise
+.DS_Store
+.vscode/
+.idea/
